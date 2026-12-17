@@ -29,7 +29,8 @@
     vw = root.clientWidth; vh = innerHeight; tall = vw / vh < .8;
     const full = vw * (tall ? .93 : .95);
     poster($('.title'), full, vh * (tall ? .4 : .47), !tall);
-    poster($('.launch'), full, vh * (tall ? .56 : .75));
+    // the headline stops above the copy, whatever the window height
+    poster($('.launch'), full, Math.min(vh * (tall ? .56 : .75), vh - $('.launch').offsetTop - $('.landed').offsetHeight - vh * .034 - 26));
     $$('.dname').forEach(d => poster(d, full, vh * (tall ? .46 : .85)));
     poster($('.roll'), tall ? full : vw * .515, vh * (tall ? .42 : .85));
     update();
@@ -180,43 +181,51 @@
     });
   };
 
-  /* ---------- intro film: two cuts, then the landing page, which waits for the visitor ---------- */
-  const film = $('.intro'), shots = $$('.shot', film), reel = $$('.reel i', film), cuts = [2500, 2500], gate = $('.gate'), enter = $('.enter');
-  let scene; // the 3D landing, built while the film plays
+  /* ---------- intro film: two close-ups of the machine, then the landing page, which waits for the visitor ---------- */
+  const film = $('.intro'), shots = $$('.shot', film), reel = $$('.reel i', film), cuts = [2700, 2700], gate = $('.gate'), enter = $('.enter'), slash = $('.slash');
+  let scene; // the 3D machine, built behind the loading mark
   const raise = () => scene === undefined ? scene = window.hive ? hive($('.stage')) : null : scene;
   const rest = [$('.top'), $('main'), $('footer')];
-  let timer = 0, playing = false;
+  let timer = 0, swap = 0, playing = false;
+  // a yellow slab crosses the frame, and the picture changes while it is covered
+  function sweep(then) {
+    clearTimeout(swap);
+    if (calm) return then();
+    slash.animate([{transform: 'translateX(-130%) skewX(-10deg)', easing: 'cubic-bezier(.5,0,.8,.6)'}, {transform: 'translateX(0) skewX(-10deg)', offset: .42}, {transform: 'translateX(0) skewX(-10deg)', offset: .54, easing: 'cubic-bezier(.2,.4,.3,1)'}, {transform: 'translateX(130%) skewX(-10deg)'}], 640);
+    swap = setTimeout(then, 300);
+  }
+  const show = e => shots.forEach(s => s.classList.toggle('on', s === e));
   function cut(i) {
-    if (!playing) return;
+    if (!playing || film.classList.contains('at-gate')) return;
     if (shots[i] === gate) return showGate();
-    const clip = $('video', shots[i]);
-    if (clip) { clip.currentTime = 0; clip.playbackRate = [2, .6][i]; clip.play().catch(() => {}); }
-    shots[i].classList.add('on');
-    if (!i) setTimeout(raise, 700);
+    const go = () => { show(shots[i]); scene.tease(i); };
+    if (i) sweep(go); else go();
     reel[i].style.transitionDuration = cuts[i] + 'ms'; reel[i].classList.add('on');
     timer = setTimeout(cut, cuts[i], i + 1);
   }
   function showGate() {
-    if (!playing || gate.classList.contains('on')) return;
+    if (!playing || film.classList.contains('at-gate')) return;
     clearTimeout(timer);
-    gate.classList.add('on'); film.classList.add('at-gate');
-    $$('video', film).forEach(v => v.pause());
-    raise();
+    film.classList.add('at-gate');
+    raise(); film.classList.toggle('flat', !scene);
     if (garage) garage.active(false); // only one 3D scene runs at a time
-    if (scene) scene.start(calm, () => film.classList.add('awake'));
-    if (!scene || calm) film.classList.add('awake');
-    enter.focus({preventScroll: true});
+    sweep(() => {
+      show(gate);
+      if (scene) scene.start(calm, () => film.classList.add('awake'));
+      if (!scene || calm) film.classList.add('awake');
+      enter.focus({preventScroll: true});
+    });
   }
   function leave() { // convoy floors it, then the page opens
     if (!playing || film.classList.contains('go')) return;
     if (calm) return finish();
-    film.classList.add('go');
+    film.classList.add('go'); clearTimeout(swap);
     if (scene) scene.leave();
     timer = setTimeout(finish, scene ? scene.time * 1000 : 0);
   }
   function finish() {
     if (!playing) return;
-    playing = false; clearTimeout(timer);
+    playing = false; clearTimeout(timer); clearTimeout(swap);
     try { sessionStorage.film = 1; } catch (e) {}
     rest.forEach(e => e.inert = false);
     film.classList.add('open');
@@ -224,7 +233,6 @@
     setTimeout(() => {
       root.classList.remove('film'); film.classList.remove('open', 'at-gate', 'go', 'awake');
       $$('.on', film).forEach(e => e.classList.remove('on'));
-      $$('video', film).forEach(v => v.pause());
       if (scene) scene.stop();
     }, 900);
   }
@@ -233,12 +241,11 @@
     root.classList.add('film'); scrollTo({top: 0, behavior: 'instant'}); update();
     rest.forEach(e => e.inert = true);
     if (calm) return showGate();
-    $$('video', film).forEach(v => { if (!v.src) { v.src = v.dataset.src; v.load(); } });
+    if (garage) garage.active(false);
     $('.skip-film').focus({preventScroll: true});
-    const first = $('video', film);
-    let begun = false;
-    const start = () => { if (!begun) { begun = true; cut(0); } };
-    if (first.readyState > 2) start(); else { first.addEventListener('canplay', start, {once: true}); setTimeout(start, 2500); }
+    setTimeout(() => { // let the loading mark paint before the heavy build
+      if (raise()) cut(0); else showGate();
+    }, 120);
   }
   $('.skip-film').onclick = showGate;
   enter.onclick = leave;

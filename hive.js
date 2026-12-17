@@ -278,7 +278,7 @@ window.hive = (() => {
     const blit = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(qs, flat); };
 
     /* ---------- staging ---------- */
-    let w = 0, h = 0, tall = false, view = 12.6, raf = 0, clock = 0, last = 0, out = -1, still = false, woke = false, budget = small ? 9e5 : 1.9e6, slow = 0, onwake;
+    let w = 0, h = 0, tall = false, view = 12.6, raf = 0, clock = 0, last = 0, out = -1, still = false, woke = false, budget = small ? 9e5 : 1.9e6, slow = 0, onwake, shot = -1;
     const aim = {x: 0, y: 0, on: 0}, look = {x: 0, y: 0, on: 0}, cam = new T.Vector3(), eye = new T.Vector3(), ray = new T.Vector3();
     function size() {
       w = stage.clientWidth; h = stage.clientHeight; if (!w || !h) return;
@@ -295,16 +295,19 @@ window.hive = (() => {
     }
     const END = 6.4;
     function draw(dt) {
-      const t = clock, k = 1 - Math.exp(-dt * 4.5);
+      // shot 0 is a close-up of the hauler, shot 1 the guardian's eyes; -1 is the full landing sequence
+      const s = clock, t = shot < 0 ? clock : shot ? 8 + s : 2.4 + s * .26, k = 1 - Math.exp(-dt * 4.5);
       look.x += (aim.x - look.x) * k; look.y += (aim.y - look.y) * k; look.on += (aim.on - look.on) * k;
-      const form = clamp((t - .25) / 2.15), morph = clamp((t - 3.05) / 2.15), flux = Math.sin(clamp((t - 3.05) / 2.0) * Math.PI), awake = ramp(t, 5.0, 5.5), o = out < 0 ? 0 : clamp(out / 1.35), live = ramp(t, 5.4, 6.6) * (1 - o);
+      const form = clamp((t - .25) / 2.15), morph = clamp((t - 3.05) / 2.15), flux = Math.sin(clamp((t - 3.05) / 2.0) * Math.PI), awake = shot > 0 ? ramp(s, .75, 1.15) : ramp(t, 5.0, 5.5), o = out < 0 ? 0 : clamp(out / 1.35), live = ramp(t, 5.4, 6.6) * (1 - o);
       U.uT.value = t; U.uForm.value = form; U.uMorph.value = morph; U.uFlux.value = clamp(flux * 1.8); U.uAwake.value = awake; U.uOut.value = ramp(o, .35, 1);
       const roll = t < 2.3 ? 0 : (t - 2.3); U.uDrive.value = -2.4 + 2.4 * ramp(t, 2.25, 3.1); U.uSpin.value = -U.uDrive.value / .92 * 1 + (1 - ramp(t, 2.2, 3.1)) * -t * 5;
-      const flick = t > 5 && t < 5.5 ? (Math.sin(t * 90) > -.2 ? 1 : .15) : 1;
+      const flick = (shot > 0 ? s > .6 && s < 1.25 : t > 5 && t < 5.5) ? (Math.sin(t * 90) > -.2 ? 1 : .15) : 1;
       U.uLamp.value = Math.max(ramp(t, 2.1, 2.3) * (1 - ramp(t, 3.05, 3.5)), awake * flick) * (1 + .8 * Math.exp(-Math.max(0, t - 5.2) * 3) * awake);
       U.uSeam.value = .06 * form + .34 * awake; U.uWipe.value = ramp(t, 5.15, 6.1); U.uPulse.value = t < 5.1 ? 9 : (t - 5.1) * .9;
       U.uLook.value.set(look.x * .34 * live, look.y * .16 * live + .22 * (1 - ramp(t, 4.8, 5.6)));
-      ray.set(look.x, -look.y, .5).unproject(camera).sub(camera.position); const s = (1 - camera.position.z) / ray.z; U.uHit.value.set(camera.position.x + ray.x * s, camera.position.y + ray.y * s, live * look.on);
+      if (shot > 0) U.uLook.value.set(lerp(-.5, .1, ramp(s, .2, 2.4)), lerp(.16, 0, ramp(s, .5, 1.4)));
+      words.forEach(m => m.visible = shot < 0);
+      ray.set(look.x, -look.y, .5).unproject(camera).sub(camera.position); const reach = (1 - camera.position.z) / ray.z; U.uHit.value.set(camera.position.x + ray.x * reach, camera.position.y + ray.y * reach, live * look.on);
       skull.rotation.set(U.uLook.value.y, U.uLook.value.x, 0, 'YXZ'); slit.color.setRGB(1, .42, .04).multiplyScalar(.1 + 1.9 * awake); rig.visible = morph > .7; for (const c of rig.children) if (c !== core) { c.userData.p = c.userData.p || c.position.clone(); const b = ramp(o, .28, .85) * 4; c.position.copy(c.userData.p).sub(core.position).multiplyScalar(1 + b).add(core.position); c.position.z = c.userData.p.z + b * .9; c.visible = o < .8; } const grow = ramp(t, 4.55, 5.05); rig.scale.setScalar(lerp(.7, 1, grow)); rig.position.y = (1 - grow) * -.9;
       rings.forEach((r, i) => { r.rotation.z = (i % 2 ? -1 : 1) * (t * .16 * (1 + i * .3) + o * 5); r.position.z = [.2, .26, .12, .2, .04][i] + (i < 4 ? .03 * Math.sin(t * 1.4 + i) * awake : 0); r.scale.setScalar(1 + o * o * (3 - i * .3)); });
       sun.scale.setScalar(1 + ramp(o, .2, .95) * 11); sunlit.color.setRGB(1, .55, .08).multiplyScalar((1.2 + 1.6 * awake) * (1 - .62 * ramp(o, .2, .7)) * (1 + .12 * Math.sin(t * 2.6))); ember.color.setRGB(1, .45, .05).multiplyScalar(.5 + 1.8 * awake);
@@ -316,7 +319,12 @@ window.hive = (() => {
       eye.set(lerp(.4, 0, rise), lerp(-2.6, tall ? -.62 : -1.22, rise), 0);
       cam.x += look.x * .75 * live + Math.sin(t * .5) * .06 * live; cam.y += -look.y * .3 * live; cam.x += Math.sin(t * 61) * hit; cam.y += Math.sin(t * 53 + 1) * hit;
       if (o) { const q = o * o * (2.2 * o - 1.2 * o * .2); cam.lerp(new T.Vector3(0, -3.32, 1.75), clamp(q * .5 + ramp(o, .1, 1) * .5)); eye.lerp(new T.Vector3(0, -3.32, 0), ramp(o, 0, .5)); }
-      camera.position.copy(cam); camera.fov = 32 + o * 26 + flux * 5; camera.lookAt(eye); camera.rotateZ(Math.sin(t * .7) * .004 + (1 - ramp(t, 0, 2.4)) * -.16); camera.updateProjectionMatrix();
+      if (shot >= 0) {
+        const q = s / 2.7;
+        if (shot) { cam.set(lerp(2.1, 1.1, q), lerp(-.5, .05, q), lerp(5.6, 4.7, q) * (tall ? 1.5 : 1)); eye.set(tall ? 0 : -.75, tall ? -.5 : -.05, .4); rimA.intensity *= 1.2; key.intensity *= .35 + .4 * awake; }
+        else { cam.set(lerp(5.4, 3.5, q), lerp(-4.1, -3.5, q), lerp(6.6, 5.9, q) * (tall ? 1.35 : 1)); eye.set(tall ? 1.6 : .9, tall ? -3 : -2.7, .6); key.intensity *= .6; }
+      }
+      camera.position.copy(cam); camera.fov = 32 + o * 26 + flux * 5; camera.lookAt(eye); camera.rotateZ(Math.sin(t * .7) * .004 + (1 - ramp(t, 0, 2.4)) * -.16 + (shot < 0 ? 0 : shot ? -.05 : .07)); camera.updateProjectionMatrix();
 
       renderer.setRenderTarget(main); renderer.render(scene, camera);
       let src = main.texture, pw = w, ph = h;
@@ -324,9 +332,9 @@ window.hive = (() => {
       // upsample needs its own buffers, so reuse a spare chain
       ups = ups && ups[0].width === mips[0].width ? ups : (ups && ups.forEach(m => m.dispose()), mips.slice(0, -1).map(m => target(m.width, m.height)));
       for (let i = ups.length - 1; i >= 0; i--) { up.uniforms.t.value = src; up.uniforms.b.value = mips[i].texture; up.uniforms.p.value.set(.5 / mips[i + 1].width, .5 / mips[i + 1].height); blit(up, ups[i]); src = ups[i].texture; }
-      const gu = grade.uniforms; gu.t.value = main.texture; gu.b.value = src; gu.g.value = (t * 60 % 97) | 0; gu.flood.value = ramp(o, .66, .97); gu.split.value = .004 + flux * .05 + o * .035; gu.expo.value = 1.06 + .5 * Math.exp(-Math.abs(t - 5.12) * 7);
+      const gu = grade.uniforms; gu.t.value = main.texture; gu.b.value = src; gu.g.value = (t * 60 % 97) | 0; gu.flood.value = ramp(o, .66, .97); gu.split.value = .004 + flux * .05 + o * .035; gu.expo.value = (shot < 0 ? 1.06 : 1.06 * ramp(s, -.05, .3)) + .5 * Math.exp(-Math.abs(t - 5.12) * 7);
       blit(grade, null);
-      if (!woke && t > 5.5) { woke = true; onwake && onwake(); }
+      if (!woke && shot < 0 && t > 5.5) { woke = true; onwake && onwake(); }
     }
     let ups;
     function frame(now) {
@@ -340,10 +348,12 @@ window.hive = (() => {
     size(); if (w) renderer.compile(scene, camera);
     return {
       cells, time: 1.35,
-      start(calm, wake) { cancelAnimationFrame(raf); raf = 0; onwake = wake; woke = false; still = !!calm; out = -1; clock = calm ? 9 : 0; size(); if (calm) draw(1); else { last = performance.now(); raf = requestAnimationFrame(frame); } },
-      leave() { if (clock < END) clock = END; out = 0; },
+      // plays one close-up; given a time, it holds that single frame
+      tease(i, at) { shot = i; out = -1; clock = at || 0; size(); if (at) { cancelAnimationFrame(raf); raf = 0; draw(0); } else if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
+      start(calm, wake) { shot = -1; cancelAnimationFrame(raf); raf = 0; onwake = wake; woke = false; still = !!calm; out = -1; clock = calm ? 9 : 0; size(); if (calm) draw(1); else { last = performance.now(); raf = requestAnimationFrame(frame); } },
+      leave() { shot = -1; if (clock < END) clock = END; out = 0; },
       stop() { cancelAnimationFrame(raf); raf = 0; },
-      seek(at, leaving = -1, x = 0, y = 0, on = 0) { cancelAnimationFrame(raf); raf = 0; clock = at; out = leaving; Object.assign(aim, {x, y, on}); Object.assign(look, {x, y, on}); size(); draw(0); }
+      seek(at, leaving = -1, x = 0, y = 0, on = 0) { shot = -1; cancelAnimationFrame(raf); raf = 0; clock = at; out = leaving; Object.assign(aim, {x, y, on}); Object.assign(look, {x, y, on}); size(); draw(0); }
     };
   };
 })();
