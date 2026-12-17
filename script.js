@@ -41,11 +41,11 @@
     const rise = ramp(p, .177, .564), up = ramp(p, .546, .966);
     return {p, y: .7 + .8 * rise + .62 * up, h: 4.5 + .9 * rise + .7 * up, w: (tall ? 5.3 : 9) + (tall ? .9 : 0) * Math.sin(PI * ramp(p, .146, .642)) - (tall ? .5 : 1.6) * up};
   }
-  const neutral = {p: 0, view: .6, elev: .08, x: 0, y: .7, z: 0, h: 4.5, w: 8.4, ox: 0, oy: 0, scan: 0, spin: 0, night: 0, beam: 0, drive: 0, grab: 1, shadow: .6, lamp: 0};
+  const neutral = {p: 0, view: .6, elev: .08, x: 0, y: .7, z: 0, h: 4.5, w: 8.4, ox: 0, oy: 0, scan: 0, spin: 0, night: 0, beam: 0, drive: 0, grab: 1, shadow: .6, lamp: 0, nitro: 0};
   const shot = o => ({...neutral, ...o});
   const carShot = () => {
-    const px = Math.min(tall ? vw * .8 : vw * .44, 660), h = vh * 4.6 / px, y = .7;
-    return shot({view: -PI / 2 + .1, elev: .045, y, h, w: 0, oy: (tall ? .855 : .9) - .5 - y / h, grab: 0, shadow: .7});
+    const px = Math.min(tall ? vw * .8 : vw * .44, 660, vh * .75), h = vh * 4.6 / px, y = .7;
+    return shot({view: -PI / 2 + .1, elev: .045, y, h, w: 0, oy: (tall ? .855 : .9) - .5 - y / h, grab: 0, shadow: .7, nitro: 1, ox: tall ? .07 : .03}); // room behind for the flames
   };
   const part = o => shot({p: 1, grab: .5, w: tall ? 3 : 0, ox: tall ? 0 : .215, oy: tall ? -.17 : .02, shadow: .5, ...o});
   const parts = () => [
@@ -74,6 +74,11 @@
     const r = k => Math.abs(Math.sin(i * 91.7 + k * 47.3) * 9301.7) % 1;
     return `${(r(1) * 100).toFixed(1)}vw ${(r(2) * 58).toFixed(1)}vh 0 ${(r(3) * 1.3).toFixed(1)}px rgba(255,255,255,${(.35 + r(4) * .65).toFixed(2)})`;
   }).join();
+  if (!calm) { // the car drives in front of the signs, so they join the scenery behind it
+    world.removeAttribute('aria-hidden');
+    [...world.children].forEach(e => e.setAttribute('aria-hidden', 'true'));
+    world.append(track);
+  }
   const clock = $('.clock'), sun = $('.sun'), moon = $('.moon'), land = $$('.land'), dashes = $('.road i');
   const jumps = $$('.jump button');
   function paintDrive(pos) {
@@ -115,12 +120,13 @@
     return i === 4 ? 4 : i + ramp(f, .6, 1);
   }
   function update() {
+    if (root.classList.contains('driving')) return; // the game has the stage
     const H = home.getBoundingClientRect(), D = domains.getBoundingClientRect(), T = drive.getBoundingClientRect(), J = join.getBoundingClientRect();
     let view = null, shift = 0;
     if (H.bottom > 0) {
       const u = through(H), p = clamp((u - .1) / .66);
       view = shot({...standing(p), view: .62 - .5 * ramp(p, .02, .5) + .1 * ramp(p, .55, 1), elev: .075 - .03 * ramp(p, .5, 1),
-        oy: lerp(tall ? .035 : .115, tall ? -.02 : .05, ramp(p, .1, .7)), drive: -42 * arrive, spin: -105 * arrive, lamp: ramp(p, .05, .3)});
+        oy: lerp(tall ? .035 : .115, tall ? -.02 : .05, ramp(p, .1, .7)), drive: -42 * arrive, spin: -105 * arrive, nitro: arrive > 0 ? 1 : 0, lamp: ramp(p, .05, .3)});
       wipe(YELLOW, INK, ramp(u, .16, .4));
       title.style.transform = `translate3d(0,${-ramp(u, .06, .34) * vh * 1.1}px,0)`;
       launch.forEach((b, i) => { b.parentNode.style.transform = `translate3d(${(i ? -1 : 1) * (1 - ramp(u, .34 + i * .08, .6 + i * .08)) * vw * 1.08}px,0,0)`; });
@@ -147,7 +153,7 @@
       const u = through(J), p = 1 - clamp((u - .18) / .5), go = clamp((u - .78) / .22);
       const base = standing(p), side = ramp(u, .3, .74);
       view = shot({...base, w: tall ? base.w : base.w * .8, h: base.h * (tall ? 1.75 : lerp(1.02, 1.6, side)), view: lerp(-.3, -PI / 2 + .14, side), elev: .05,
-        ox: tall ? 0 : .22, oy: tall ? -.2 : lerp(.05, .24, side), drive: go * go * 16, spin: go * go * 40, lamp: 1 - side});
+        ox: tall ? 0 : .22, oy: tall ? -.2 : lerp(.05, .24, side), drive: go * go * 16, spin: go * go * 40, nitro: go > 0 ? 1 : 0, lamp: 1 - side});
       wipe(YELLOW, YELLOW, 1);
       shift = J.top > 0 ? J.top : Math.min(0, J.bottom - vh);
     }
