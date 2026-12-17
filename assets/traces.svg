@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="804" viewBox="0 0 1440 804" fill="none">
+<defs>
+ <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+  <path stroke="#98a2b4" opacity=".2" d="M48 0H0v48"/>
+  <circle r="1.6" fill="#9dadbd"/>
+ </pattern>
+ <g id="bus" stroke="#ffca19">
+  <path d="M-20 52h122l84 84h118l74 74h147l70 70h47M-20 68H96l84 84h117l74 74h148l70 70h30M-20 92h101l86 86h48M-20 120h88l95 95v53l47 47h118M-20 132h79l86 86v56l57 57h37M-20 220h65l52 52v104l63 63h38M-20 240h57l43 43v100l72 72h64l46 46h89"/>
+  <g fill="#1f2024" stroke-width="2">
+   <circle cx="646" cy="280" r="4"/><circle cx="623" cy="296" r="4"/><circle cx="219" cy="178" r="4"/><circle cx="332" cy="315" r="4"/><circle cx="243" cy="331" r="4"/><circle cx="202" cy="439" r="4"/><circle cx="355" cy="501" r="4"/>
+  </g>
+  <path stroke-width="3" d="M248 136h42m-268 84h16m171 95h45m118-89h87"/>
+ </g>
+</defs>
+<rect width="100%" height="100%" fill="url(#grid)"/>
+<use href="#bus"/><use href="#bus" transform="translate(1440 804) rotate(180)"/>
+<use href="#bus" transform="translate(1440 -45) scale(-.65 .65)"/>
+<use href="#bus" transform="translate(0 856) scale(.63 -.63)"/>
+</svg>

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1120" viewBox="0 0 1440 1120">
+<defs>
+  <linearGradient id="wall" x2="0" y2="1">
+    <stop stop-color="#050911"/><stop offset=".32" stop-color="#1e2a36"/>
+    <stop offset=".7" stop-color="#34465a"/><stop offset="1" stop-color="#536779"/>
+  </linearGradient>
+  <linearGradient id="beam" x2=".3" y2="1">
+    <stop stop-color="#d6f2ff" stop-opacity=".67"/><stop offset="1" stop-color="#b1deff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="floor" x2="0" y2="1">
+    <stop stop-color="#7990a2"/><stop offset=".05" stop-color="#46515d"/>
+    <stop offset=".2" stop-color="#222c38"/><stop offset=".64" stop-color="#101620"/><stop offset="1" stop-color="#05080d"/>
+  </linearGradient>
+  <linearGradient id="edge">
+    <stop stop-color="#080f17"/><stop offset=".72" stop-color="#172634"/><stop offset=".8" stop-color="#4e657a"/><stop offset="1" stop-color="#09121b"/>
+  </linearGradient>
+  <pattern id="panels" width="122" height="780" patternUnits="userSpaceOnUse">
+    <path stroke="#15212b" stroke-width="5" d="M5 0v780M12 0v780"/>
+    <path stroke="#050b10" stroke-width="3" d="M0 395h122M0 622h122"/>
+    <path stroke="#a2b4c2" opacity=".22" stroke-width="2" d="M16 0v780M0 400h122M0 627h122"/>
+  </pattern>
+  <g id="pillar">
+    <path fill="url(#edge)" d="M0 0h64v792H0Z"/>
+    <path fill="#111d25" d="M-7 650h77v18H-7zm0-388h77v16H-7zM-9 729h80v63H-9z"/>
+    <path stroke="#879eac" stroke-width="3" d="M55 298v286"/>
+  </g>
+  <g id="lamp">
+    <rect width="85" height="25" fill="#07121b"/>
+    <path fill="#d4ebff" d="M5 5h32v14H5zm42 0h32v14H47z"/>
+  </g>
+  <g id="roof">
+    <path fill="none" stroke="#0c1821" stroke-width="11" d="M0 0h1440M0 72h1440M0 0l90 72 90-72 90 72 90-72 90 72 90-72 90 72 90-72 90 72 90-72 90 72 90-72 90 72 90-72 90 72 90-72"/>
+  </g>
+  <filter id="soft" x="-30%" y="-40%" width="160%" height="180%"><feGaussianBlur stdDeviation="25"/></filter>
+  <filter id="depth"><feGaussianBlur stdDeviation="4"/></filter>
+  <filter id="ripple"><feTurbulence type="fractalNoise" baseFrequency=".015 .53" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+</defs>
+<rect width="1440" height="800" fill="url(#wall)"/>
+<g filter="url(#depth)">
+  <rect width="1440" height="800" opacity=".44" fill="url(#panels)"/>
+  <use href="#pillar" x="151"/><use href="#pillar" x="372"/><use href="#pillar" x="631"/><use href="#pillar" x="934"/><use href="#pillar" x="1255"/>
+  <use href="#roof" y="154"/><use href="#roof" y="24"/>
+  <path fill="#182635" d="M0 720h195v-45h43v80h80v-24h97v69H0Zm1090 69v-50h93v-38h80v33h177v66Z"/>
+  <use href="#lamp" x="272" y="660"/><use href="#lamp" x="1148" y="665"/>
+  <use href="#lamp" x="677" y="161"/><use href="#lamp" x="1100" y="161"/>
+  <use href="#lamp" x="382" y="161"/>
+</g>
+<g filter="url(#soft)">
+  <path fill="url(#beam)" d="M1092 159h106L766 894H285z"/>
+  <path fill="url(#beam)" opacity=".55" d="M1258 93h97L957 825H705zM264 214h81l408 594H427Z"/>
+  <path fill="#abcdea" opacity=".32" d="M0 721q337-89 703-27t737-53v187H0Z"/>
+  <path stroke="#e0faff" stroke-width="29" d="M1101 165h84M1153 674h68M271 670h83M385 170h93"/>
+</g>
+<path fill="url(#floor)" d="M0 787h1440v333H0z"/>
+<path stroke="#adccdb" stroke-width="2" opacity=".24" d="M0 793h1440M0 820h1440M0 874h1440M0 992h1440M507 787 0 1100M951 787l535 333"/>
+<path fill="#adc6d7" filter="url(#soft)" opacity=".36" d="M211 801h271L230 1048H20zm896 0h100l197 233h-247Z"/>
+<rect x="0" y="787" width="1440" height="333" filter="url(#ripple)" opacity=".21"/>
+</svg>
